@@ -1,0 +1,12 @@
+              precision    recall  f1-score   support
+
+   buildings       0.96      0.86      0.91       437
+      forest       0.98      0.99      0.98       474
+     glacier       0.84      0.88      0.86       553
+    mountain       0.91      0.83      0.87       525
+         sea       0.93      0.96      0.94       510
+      street       0.89      0.97      0.93       501
+
+    accuracy                           0.92      3000
+   macro avg       0.92      0.92      0.92      3000
+weighted avg       0.92      0.92      0.91      3000

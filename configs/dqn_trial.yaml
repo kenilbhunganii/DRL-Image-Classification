@@ -1,0 +1,49 @@
+seed: 42
+seeds:
+- 42
+paths:
+  results: results/dqn_trial
+  checkpoints: checkpoints/dqn_trial
+device: cpu
+data:
+  root: data/intel
+  img_size: 224
+  val_fraction: 0.15
+  num_workers: 0
+  max_per_class: 30
+classifier:
+  arch: resnet18
+  pretrained: true
+  lr: 0.001
+  weight_decay: 0.0001
+  batch_size: 8
+  epochs: 5
+  patience: 2
+  amp: false
+env:
+  start_frac: 0.7
+  move_frac: 0.1
+  shrink_factor: 0.85
+  min_frac: 0.3
+  max_steps: 6
+  max_no_improve: 3
+  max_since_best: 4
+  step_penalty: 0.01
+  shrink_penalty: 0.005
+  gamma_shaping: 0.0
+agent:
+  obs_size: 84
+  episodes: 5
+  gamma: 0.95
+  lr: 0.0005
+  batch_size: 32
+  buffer_size: 5000
+  target_update: 100
+  eps_start: 1.0
+  eps_end: 0.05
+  eps_decay_episodes: 200
+  hidden: 256
+  eval_every: 5
+  reinforce_batch: 4
+  entropy_coef: 0.01
+  val_images: 10

@@ -1,0 +1,28 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.vscode/
+.idea/
+
+# Dataset
+data/intel/
+
+# Model checkpoints
+checkpoints/
+*.pt
+*.pth
+
+# Temporary files
+*.log
+*.tmp
+.DS_Store
+Thumbs.db
+
+# Preliminary synthetic smoke-test results
+results/smoke/
+
+# Preliminary documents - regenerate after all experiments
+DELIVERY_SUMMARY.md
+documentation/Project_Report.pdf
+documentation/Project_Presentation.pptx

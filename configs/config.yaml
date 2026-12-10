@@ -1,0 +1,48 @@
+seed: 42
+seeds: [42]             # list of seeds for multi-seed runs
+paths:
+  results: results
+  checkpoints: checkpoints
+device: cpu            # auto | cpu | cuda
+data:
+  root: data/intel      # folder containing seg_train/, seg_test/, seg_pred/
+  img_size: 224
+  val_fraction: 0.15
+  num_workers: 0
+  max_per_class: null   # int to subsample (smoke tests)
+classifier:
+  arch: resnet18
+  pretrained: true      # falls back to random init if weights cannot be downloaded
+  lr: 0.001
+  weight_decay: 0.0001
+  batch_size: 8
+  epochs: 5
+  patience: 2
+  amp: false
+env:
+  start_frac: 0.7       # initial window = fraction of the shorter side (<1 so moves are meaningful)
+  move_frac: 0.10       # movement step as fraction of image side
+  shrink_factor: 0.85
+  min_frac: 0.30
+  max_steps: 12
+  max_no_improve: 4
+  max_since_best: 6
+  step_penalty: 0.01
+  shrink_penalty: 0.005
+  gamma_shaping: 0.0
+agent:
+  obs_size: 84          # agent sees 224x224 crop downsampled to 84 for the policy network (see docs)
+  episodes: 300
+  gamma: 0.95
+  lr: 0.0005
+  batch_size: 32
+  buffer_size: 5000
+  target_update: 100
+  eps_start: 1.0
+  eps_end: 0.05
+  eps_decay_episodes: 200
+  hidden: 256
+  eval_every: 50
+  reinforce_batch: 4    # episodes per REINFORCE update
+  entropy_coef: 0.01
+  val_images: 100       # validation images used for periodic agent evaluation

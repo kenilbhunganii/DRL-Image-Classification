@@ -1,0 +1,6 @@
+# Tiny configuration used ONLY for smoke tests on synthetic data (results are NOT scientific results).
+paths: {results: results/smoke, checkpoints: checkpoints/smoke}
+data: {root: data/synthetic, max_per_class: 30, val_fraction: 0.2}
+classifier: {arch: small, pretrained: false, epochs: 10, patience: 4, batch_size: 16, lr: 0.003}
+env: {max_steps: 8, max_no_improve: 3, max_since_best: 4}
+agent: {episodes: 200, eval_every: 50, buffer_size: 500, batch_size: 16, target_update: 20, eps_decay_episodes: 120, val_images: 36, reinforce_batch: 4}
