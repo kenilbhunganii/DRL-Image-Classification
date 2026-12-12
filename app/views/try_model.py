@@ -35,9 +35,9 @@ def _clear():
 left, right = st.columns([3.2, 1.25], gap="medium")
 with left:
     panel = st.container(key="card_try")
-    toolbar = panel.container()
+    toolbar = panel.container(key="tb_row")
     body = panel.container()
-tb_up, tb_dl, tb_json, tb_clear = toolbar.columns([4.2, 1.5, 1.3, 0.9], vertical_alignment="center")
+tb_up, tb_dl, tb_json, tb_clear = toolbar.columns([4, 1.6, 1.4, 1.1], vertical_alignment="center")
 
 # ---------------- upload (executed first so the right panel knows whether an image exists) ----------------
 with tb_up:
@@ -151,8 +151,12 @@ with body:
     if image_error:
         cards.note(styling.esc(image_error), "err")
     elif image is None:
-        styling.render('<div class="canvas"><div><b>Drop an image to start</b>Upload a landscape or street photo above.<br>'
-                       'Classes: Buildings · Forest · Glacier · Mountain · Sea · Street</div></div>')
+        styling.render('<div class="canvas"><div>'
+                       '<div class="ico"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" '
+                       'stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="9" r="1.6"/>'
+                       '<path d="M21 16l-5-5-8 8"/></svg></div>'
+                       '<b>Drop an image to start</b><span class="hint">Drag a landscape or street photo into the upload box above, or click Browse files.</span>'
+                       '<div class="cls">' + "".join(f'<span class="chip">{c}</span>' for c in M.CLASS_LABELS) + '</div></div></div>')
     elif current is None:
         st.image(image, width="stretch")
         st.caption(f"{up.name} · {image.size[0]}×{image.size[1]} px · press Predict to classify it with {S.model_label(st.session_state['try_model_select'])}.")

@@ -93,13 +93,15 @@ with r, styling.card("overview_data"):
 
 # ---- model cards with deep links ----
 styling.render('<div class="h2">Try a model</div>')
-cols = st.columns(4)
-for col, k in zip(cols, S.MODEL_ORDER):
-    spec = S.MODEL_SPECS[k]
-    with col:
-        acc = f"{df[df.key == k].Accuracy.iloc[0]:.1f}%" if k in set(df.key) else "–"
-        styling.render(f'<div class="modelcard"><div class="t">{cards.dot(cards.MODEL_COLORS[k])}{styling.esc(spec.label)}</div>'
-                       f'<p>{styling.esc(spec.description)}</p><div class="big">{acc}</div><div class="mc-sub">test accuracy</div></div>')
-        if st.button("Use this model", key=f"use_{k}", width="stretch"):
-            st.session_state["try_model_select"] = k
-            st.switch_page("views/try_model.py")
+with st.container(key="mcards"):
+    cols = st.columns(4)
+    for col, k in zip(cols, S.MODEL_ORDER):
+        spec = S.MODEL_SPECS[k]
+        with col, styling.card(f"model_{k}"):
+            acc = f"{df[df.key == k].Accuracy.iloc[0]:.1f}%" if k in set(df.key) else "–"
+            styling.render(f'<div class="mcard-t">{cards.dot(cards.MODEL_COLORS[k])}{styling.esc(spec.label)}</div>'
+                           f'<div class="mcard-d">{styling.esc(spec.description)}</div>'
+                           f'<div class="mcard-m"><div class="big">{acc}</div><div class="mc-sub">test accuracy</div></div>')
+            if st.button("Use this model", key=f"use_{k}", width="stretch"):
+                st.session_state["try_model_select"] = k
+                st.switch_page("views/try_model.py")
