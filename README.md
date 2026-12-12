@@ -1,57 +1,93 @@
-# Deep Reinforcement Learning for Improving Image Classification Accuracy
+# Deep Reinforcement Learning for Improving Image Classification Accuracy (ECE 2026)
 
-Experimental project comparing a full-image ResNet18 classifier with three deep reinforcement-learning region-selection agents: DQN, REINFORCE and Deep SARSA.
+An RL agent moves/shrinks a square observation window over an image; a frozen CNN classifies the crop and its
+confidence gives the reward. Three agents are implemented on the same Gymnasium environment: **DQN**, **REINFORCE**,
+**Deep SARSA**. Four configurations are compared: baseline CNN on whole images, and the CNN on regions chosen by each agent
+(plus an untrained random-policy control).
 
-## Final experiment status
+> **Status of results.** This repository was built and verified in a sandbox with 1 CPU, no GPU, and no access to Kaggle.
+> The real Intel dataset was therefore **not** used: everything in `results/smoke/` comes from a *synthetic* stand-in dataset
+> and is a pipeline check, **not** a scientific result. Run the full pipeline on the real data (below) to get real numbers.
+>
+> Evaluation protocol: the environment does not use ground-truth labels to calculate rewards or choose regions during validation/testing. Labels are accessed only after each rollout for offline metrics.
 
-**Real Intel Image Classification experiments were run locally.** The repository includes official test metrics for 3,000 labelled test images, model checkpoints, training logs and prediction arrays. Do not confuse these with the earlier synthetic smoke-test artifacts under `results/smoke/`.
+## Frontend: Image Classification Lab (Streamlit)
+A dark, Focoos-style dashboard lives in `app/`. It imports the backend packages directly (no separate API server), runs the real
+checkpoints on CPU for the **Try Model** page, and reads the saved `results/` files for every chart. It never trains and never writes to
+`results/` or `checkpoints/`. The dataset folder is **not** needed to run it.
 
-| Configuration | Accuracy | Macro F1 | Test inference |
-|---|---:|---:|---:|
-| ResNet18 baseline | **91.53%** | **91.66%** | 9.2 min |
-| DQN | 86.77% | 86.87% | 77.1 min |
-| REINFORCE | 87.07% | 87.18% | 20.4 min |
-| Deep SARSA | 87.07% | 87.18% | 18.8 min |
-
-All configurations were evaluated on the same 3,000-image labelled test set. The full-image baseline outperformed the RL approaches in this experiment. REINFORCE and SARSA produced identical recorded test predictions and metrics; this is a limitation/diagnostic finding, not evidence that the algorithms are generally equivalent.
-
-## Dataset and split
-
-- Classes: buildings, forest, glacier, mountain, sea, street.
-- Training split: 11,928 images.
-- Validation split: 2,106 images (stratified 15% holdout from the labelled training folder).
-- Official labelled test set: 3,000 images.
-- Unlabelled prediction folder: 7,301 images; not used for scored evaluation.
-
-## Method
-
-A pretrained ResNet18 is used as the classifier. The RL environment maintains a square observation window and offers six actions: move up/down/left/right, shrink, or select. The agents operate on an 84×84 internal representation of the crop. DQN uses replay and a target network; REINFORCE uses a stochastic policy and discounted returns; Deep SARSA uses on-policy TD learning.
-
-During evaluation, region selection is label-free and uses maximum softmax confidence to track the best crop. Ground-truth labels are used after rollout for offline metrics. Average evaluation reward is recorded as 0.0 because the training reward is not computed from labels during evaluation.
-
-## Reproducing
-
-Windows PowerShell:
-
-```powershell
-python -m venv .venv
-.venv\Scripts\Activate.ps1
+```
+.\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
+streamlit run app/streamlit_app.py        # then open http://localhost:8501
+```
+Or simply run `.\run_frontend.ps1`. Full instructions, architecture and troubleshooting: **[FRONTEND_SETUP.md](FRONTEND_SETUP.md)**.
+Frontend tests: `python -m pytest tests/test_frontend.py -q`.
+
+## 1. Dataset setup
+```
+pip install kagglehub
+python data/download_dataset.py          # downloads puneet6060/intel-image-classification, links to data/intel
+```
+Or place the unzipped Kaggle folders under `data/intel/` (`seg_train/seg_train/<class>/`, `seg_test/seg_test/<class>/`, `seg_pred/seg_pred/`).
+The code *inspects* the tree (nested folders are handled). `seg_test` is labelled and kept untouched as the test set;
+`seg_pred` is unlabelled and is never scored. Validation = stratified 15% of `seg_train`. Change the root in `configs/config.yaml` (`data.root`).
+
+## 2. Installation
+Windows PowerShell:
+```
+python -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
+```
+Linux / macOS:
+```
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
+GPU: install the CUDA build of PyTorch from pytorch.org first; the code uses CUDA automatically (`device: auto`).
+
+## 3. Run
+Full workflow (baseline -> 3 agents -> evaluation, plots, CSVs):
+```
 python main.py
 ```
+Individual steps:
+```
+python -m training.train_classifier            # baseline CNN  -> checkpoints/baseline.pt
+python -m training.train_dqn [--seed 1] [--resume]
+python -m training.train_reinforce
+python -m training.train_sarsa
+python train_all.py [--resume] [--skip-baseline]   # everything above, for all seeds in config
+python evaluate_all.py [--split test|val]          # metrics CSVs + all PNG graphs
+python -m evaluation.ablation --algo dqn --param agent.gamma --values 0.8 0.95 0.99
+```
+Smoke test on synthetic data (minutes on CPU, **not** real results): `python main.py --smoke`
+Tests: `python -m pytest -q`
 
-The full run requires the Intel dataset at `data/intel/` and is computationally expensive on CPU. Existing final metrics are available in:
-- `results/baseline/baseline_test_metrics.json`
-- `results/dqn/test_metrics.json`
-- `results/reinforce/test_metrics.json`
-- `results/sarsa/test_metrics.json`
+Outputs: `results/graphs/*.png`, `results/metrics/*.csv` (summary, per-class, confusion matrices, ablations),
+`results/predictions/`, `results/logs/`, `checkpoints/`.
 
-Training histories and episode logs are in `results/logs/`. Smoke-test artifacts in `results/smoke/` are synthetic pipeline checks and must not be reported as real-data experiment results.
+## 4. Loading checkpoints
+```python
+import torch
+from utils import load_config; from agents.dqn import DQNAgent
+cfg = load_config(); agent = DQNAgent(cfg, torch.device("cpu")); agent.load("checkpoints/dqn_seed42_best.pt")
+from classifiers.cnn import load_classifier; clf = load_classifier("checkpoints/baseline.pt")
+```
 
-## Tests
+## 5. Structure
+`agents/` DQN, REINFORCE, SARSA, networks, random control | `classifiers/` dataset, CNN, trainer | `environment/` env, window geometry, reward |
+`training/` CLI trainers + shared loop | `evaluation/` metrics, evaluation, comparison, ablation | `visualization/` plots |
+`configs/` config.yaml, smoke.yaml | `documentation/` report, slides, methodology, architecture | `tests/` pytest suite.
 
-The final local test run reported **26 passed**. Run `python -m pytest -q` to repeat the test suite.
+## 6. Hardware
+Smoke test: any CPU, ~4 GB RAM. Full run: GPU strongly recommended (ResNet18 on ~14k images, 224x224; every RL step is one classifier
+forward pass). Reduce `classifier.batch_size`, `agent.episodes`, or `data.max_per_class` on small machines. Mixed precision is used on CUDA.
 
-## Final report
-
-See `documentation/Project_Report.pdf` for the final experiment report and graphs. The report discusses the accuracy gap, computational overhead, early stopping behaviour, identical REINFORCE/SARSA predictions, and limitations (single seed, no final multi-seed confidence intervals).
+## 7. Troubleshooting
+- *FileNotFoundError: Dataset root* -> check `data.root`; see section 1.
+- *Baseline checkpoint not found* -> run `python -m training.train_classifier` first.
+- *Pretrained weights cannot be downloaded* -> the code logs a warning and falls back to random initialisation (lower accuracy); set `classifier.pretrained: false` to silence.
+- Out of memory -> lower `batch_size`, `agent.buffer_size`; set `data.num_workers: 0`.

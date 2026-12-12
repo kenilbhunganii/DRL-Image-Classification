@@ -1,0 +1,24 @@
+# Streamlit settings for the Image Classification Lab frontend (run from the project root).
+[theme]
+base = "dark"
+primaryColor = "#4FD1A5"
+backgroundColor = "#0E0E10"
+secondaryBackgroundColor = "#17171A"
+textColor = "#F4F4F5"
+font = "sans serif"
+
+[theme.sidebar]
+backgroundColor = "#070708"
+
+[server]
+headless = false
+maxUploadSize = 50
+# Do not watch the (large) backend/checkpoint folders: avoids slow reloads and PyTorch watcher warnings.
+fileWatcherType = "none"
+
+[browser]
+gatherUsageStats = false
+
+[client]
+toolbarMode = "minimal"
+showErrorDetails = "none"
